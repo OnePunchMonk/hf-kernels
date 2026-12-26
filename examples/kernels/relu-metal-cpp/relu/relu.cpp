@@ -29,7 +29,6 @@ struct ReluEncodeArgs {
 void encodeRelu(void* ctx) {
   auto* args = static_cast<ReluEncodeArgs*>(ctx);
 
-  // Must be called on the MPS dispatch queue (torch >= 2.15 asserts this).
   auto* commandBuffer = reinterpret_cast<MTL::CommandBuffer*>(torch::mps::get_command_buffer());
   auto* encoder = commandBuffer ? commandBuffer->computeCommandEncoder() : nullptr;
   if (encoder == nullptr) {
