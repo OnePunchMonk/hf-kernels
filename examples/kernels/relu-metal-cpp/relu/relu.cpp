@@ -29,13 +29,9 @@ struct ReluEncodeArgs {
 void encodeRelu(void* ctx) {
   auto* args = static_cast<ReluEncodeArgs*>(ctx);
 
-  // torch >= 2.15 asserts that this is called on the MPS dispatch queue.
+  // Must be called on the MPS dispatch queue (torch >= 2.15 asserts this).
   auto* commandBuffer = reinterpret_cast<MTL::CommandBuffer*>(torch::mps::get_command_buffer());
-  if (commandBuffer == nullptr) {
-    return;
-  }
-
-  MTL::ComputeCommandEncoder* encoder = commandBuffer->computeCommandEncoder();
+  auto* encoder = commandBuffer ? commandBuffer->computeCommandEncoder() : nullptr;
   if (encoder == nullptr) {
     return;
   }
@@ -122,7 +118,7 @@ void dispatchReluKernel(const torch::Tensor& input, torch::Tensor& output) {
       false,
   };
   dispatch_sync_f(serialQueue, &args, encodeRelu);
-  TORCH_CHECK(args.encoded, "Failed to create compute command encoder");
+  TORCH_CHECK(args.encoded, "Failed to get a Metal command buffer or encoder");
 }
 
 void relu(torch::Tensor& out, const torch::Tensor& input) {
