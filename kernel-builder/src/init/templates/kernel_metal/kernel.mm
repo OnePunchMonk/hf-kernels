@@ -42,8 +42,8 @@ void {{ kernel_name_normalized }}(torch::Tensor &out, torch::Tensor const &input
         [device newComputePipelineStateWithFunction:func error:&error];
     TORCH_CHECK(pso, error.localizedDescription.UTF8String);
 
-    id<MTLCommandBuffer> cmdBuf = torch::mps::get_command_buffer();
     dispatch_sync(torch::mps::get_dispatch_queue(), ^() {
+      id<MTLCommandBuffer> cmdBuf = torch::mps::get_command_buffer();
       id<MTLComputeCommandEncoder> encoder = [cmdBuf computeCommandEncoder];
       [encoder setComputePipelineState:pso];
       [encoder setBuffer:getMTLBufferStorage(input)
