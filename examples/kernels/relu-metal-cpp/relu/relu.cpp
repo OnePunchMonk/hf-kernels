@@ -16,7 +16,6 @@ extern "C" void* getMPSDevice();
 namespace {
 
 struct ReluEncodeArgs {
-  MTL::CommandBuffer* commandBuffer;
   MTL::ComputePipelineState* pipelineState;
   MTL::Buffer* inputBuffer;
   NS::UInteger inputOffset;
@@ -30,7 +29,13 @@ struct ReluEncodeArgs {
 void encodeRelu(void* ctx) {
   auto* args = static_cast<ReluEncodeArgs*>(ctx);
 
-  MTL::ComputeCommandEncoder* encoder = args->commandBuffer->computeCommandEncoder();
+  // torch >= 2.15 asserts that this is called on the MPS dispatch queue.
+  auto* commandBuffer = reinterpret_cast<MTL::CommandBuffer*>(torch::mps::get_command_buffer());
+  if (commandBuffer == nullptr) {
+    return;
+  }
+
+  MTL::ComputeCommandEncoder* encoder = commandBuffer->computeCommandEncoder();
   if (encoder == nullptr) {
     return;
   }
@@ -105,13 +110,9 @@ void dispatchReluKernel(const torch::Tensor& input, torch::Tensor& output) {
   TORCH_CHECK(inputBuffer != nullptr, "Input buffer is null");
   TORCH_CHECK(outputBuffer != nullptr, "Output buffer is null");
 
-  auto* commandBuffer = reinterpret_cast<MTL::CommandBuffer*>(torch::mps::get_command_buffer());
-  TORCH_CHECK(commandBuffer != nullptr, "Failed to retrieve command buffer reference");
-
   auto serialQueue = static_cast<dispatch_queue_t>(torch::mps::get_dispatch_queue());
 
   ReluEncodeArgs args{
-      commandBuffer,
       pipelineState.get(),
       inputBuffer,
       static_cast<NS::UInteger>(input.storage_offset() * input.element_size()),

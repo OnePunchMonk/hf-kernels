@@ -14,7 +14,6 @@ static inline id<MTLBuffer> getMTLBufferStorage(const torch::Tensor &tensor) {
   return __builtin_bit_cast(id<MTLBuffer>, tensor.storage().data());
 }
 
-
 torch::Tensor &dispatchReluKernel(torch::Tensor const &input,
                                   torch::Tensor &output) {
   @autoreleasepool {
@@ -44,12 +43,11 @@ torch::Tensor &dispatchReluKernel(torch::Tensor const &input,
                                               error:&error];
     TORCH_CHECK(reluPSO, error.localizedDescription.UTF8String);
 
-    id<MTLCommandBuffer> commandBuffer = torch::mps::get_command_buffer();
-    TORCH_CHECK(commandBuffer, "Failed to retrieve command buffer reference");
-
     dispatch_queue_t serialQueue = torch::mps::get_dispatch_queue();
 
     dispatch_sync(serialQueue, ^() {
+      id<MTLCommandBuffer> commandBuffer = torch::mps::get_command_buffer();
+      TORCH_CHECK(commandBuffer, "Failed to retrieve command buffer reference");
       id<MTLComputeCommandEncoder> computeEncoder =
           [commandBuffer computeCommandEncoder];
       TORCH_CHECK(computeEncoder, "Failed to create compute command encoder");

@@ -57,12 +57,11 @@ void dispatch_elementwise(std::string const &kernel_name, torch::Tensor &out,
         [device newComputePipelineStateWithFunction:function error:&error];
     TORCH_CHECK(pso, error.localizedDescription.UTF8String);
 
-    id<MTLCommandBuffer> commandBuffer = torch::mps::get_command_buffer();
-    TORCH_CHECK(commandBuffer, "Failed to retrieve command buffer reference");
-
     dispatch_queue_t serialQueue = torch::mps::get_dispatch_queue();
 
     dispatch_sync(serialQueue, ^() {
+      id<MTLCommandBuffer> commandBuffer = torch::mps::get_command_buffer();
+      TORCH_CHECK(commandBuffer, "Failed to retrieve command buffer reference");
       id<MTLComputeCommandEncoder> encoder =
           [commandBuffer computeCommandEncoder];
       TORCH_CHECK(encoder, "Failed to create compute command encoder");
